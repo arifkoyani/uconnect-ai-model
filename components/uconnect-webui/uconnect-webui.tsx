@@ -17,6 +17,7 @@ import {
   MessageSquare,
   Zap,
 } from "lucide-react";
+import OlamaStatus from "./OlamaStatus/OlamaStatus";
 
 interface Message {
   id: string;
@@ -196,10 +197,7 @@ export default function UconnectWebUI() {
               <h1 className="text-base font-semibold tracking-tight text-white">
                 UCONNECT AI
               </h1>
-              <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 mr-1.5 animate-pulse" />
-                Local Ollama
-              </span>
+              <OlamaStatus />``
             </div>
             <p className="text-xs text-zinc-400">
               Target API:{" "}
