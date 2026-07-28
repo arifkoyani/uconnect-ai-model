@@ -112,6 +112,8 @@ export default function UconnectWebUI() {
       timestamp: new Date(),
     };
 
+    const assistantMessageId = (Date.now() + 1).toString();
+
     const newMessages = [...messages, userMessage];
     setMessages(newMessages);
     setIsLoading(true);
@@ -124,6 +126,7 @@ export default function UconnectWebUI() {
           role: m.role,
           content: m.content,
         })),
+        stream: true,
       };
 
       const res = await fetch("/api/uconnect/v2/api", {
@@ -134,27 +137,64 @@ export default function UconnectWebUI() {
         body: JSON.stringify(payload),
       });
 
-      const data = await res.json();
-
-      if (!res.ok || data.error) {
+      if (!res.ok) {
+        const errorData = await res.json().catch(() => ({}));
         throw new Error(
-          data.error || `HTTP ${res.status}: Failed to fetch response.`
+          errorData.error || `HTTP ${res.status}: Failed to fetch response.`
         );
       }
 
-      const assistantContent =
-        data.message?.content ||
-        data.response ||
-        "No response content returned from model.";
+      if (!res.body) {
+        throw new Error("No response body received from server.");
+      }
 
+      // Create an empty assistant message and stream content into it
       const assistantMessage: Message = {
-        id: (Date.now() + 1).toString(),
+        id: assistantMessageId,
         role: "assistant",
-        content: assistantContent,
+        content: "",
         timestamp: new Date(),
       };
-
       setMessages((prev) => [...prev, assistantMessage]);
+
+      const reader = res.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = "";
+
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+
+        buffer += decoder.decode(value, { stream: true });
+        const lines = buffer.split("\n");
+        buffer = lines.pop() || "";
+
+        for (const line of lines) {
+          if (!line.trim()) continue;
+
+          try {
+            const parsed = JSON.parse(line);
+            const token = parsed.message?.content || "";
+
+            if (token) {
+              setMessages((prev) =>
+                prev.map((msg) =>
+                  msg.id === assistantMessageId
+                    ? { ...msg, content: msg.content + token }
+                    : msg
+                )
+              );
+            }
+
+            // If Ollama signals done, stop
+            if (parsed.done) {
+              break;
+            }
+          } catch {
+            // Skip malformed JSON lines
+          }
+        }
+      }
     } catch (err: any) {
       console.error("Error asking Ollama:", err);
       setError(
