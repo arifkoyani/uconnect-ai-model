@@ -61,7 +61,7 @@ const AVAILABLE_MODELS = [
 export default function UconnectWebUI() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
-  const [selectedModel, setSelectedModel] = useState("gemma3:1b");
+  const [selectedModel, setSelectedModel] = useState("qwen2.5-coder:7b");
   const [customModel, setCustomModel] = useState("");
   const [isCustomModel, setIsCustomModel] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
@@ -91,7 +91,7 @@ export default function UconnectWebUI() {
     }
   }, [input]);
 
-  const activeModel = isCustomModel ? customModel || "gemma3:1b" : selectedModel;
+  const activeModel = isCustomModel ? customModel || "qwen2.5-coder:7b" : selectedModel;
 
   const handleSendMessage = async (textToSend?: string) => {
     const query = (textToSend || input).trim();
